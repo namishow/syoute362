@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本史：享保の改革・田沼政治テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #1b1613; /* シックな和風焦げ茶 */
+            background-image: radial-gradient(circle at 50% 50%, #2c211a 0%, #1b1613 100%);
+            min-height: 100vh;
+            color: #ece4db;
+        }
+
+        .shippori { font-family: 'Shippori Mincho', serif; }
+
+        .gold-accent { color: #e5ba73; }
+        .gold-border { border: 2px solid #e5ba73; }
+        .wood-bg { background: linear-gradient(135deg, #3d2f24 0%, #201812 100%); }
+        .gold-bg { background: linear-gradient(135deg, #e5ba73 0%, #c2954a 100%); }
+        
+        .quiz-container {
+            background: rgba(32, 24, 18, 0.96);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 45px rgba(229, 186, 115, 0.15);
+        }
+
+        .option-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: #2b1f17;
+            border: 1px solid #4d3c2f;
+        }
+
+        .option-btn:hover {
+            border-color: #e5ba73;
+            background: #403024;
+            transform: translateY(-2px);
+        }
+
+        .correct { background: #064e3b !important; border-color: #34d399 !important; color: white; }
+        .wrong { background: #7f1d1d !important; border-color: #f87171 !important; color: white; }
+
+        .shippori-title { font-family: 'Shippori Mincho', serif; }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div id="app" class="w-full max-w-2xl quiz-container p-6 md:p-10 rounded-3xl border border-amber-900/40 relative overflow-hidden">
+        
+        <!-- 背景用の和風アイコン -->
+        <div class="absolute -top-20 -right-20 opacity-5 text-amber-500">
+            <i class="fa-solid fa-coins text-[300px]"></i>
+        </div>
+        
+        <!-- スタート画面 -->
+        <div id="start-screen" class="text-center py-8">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 gold-bg rounded-full flex items-center justify-center text-slate-900 text-4xl shadow-lg">
+                    <i class="fa-solid fa-scroll"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-6 shippori-title tracking-wider leading-snug">
+                享保の改革・田沼政治<br><span class="text-xl gold-accent">緊縮財政 vs 商業の活性化</span>
+            </h1>
+            <p class="text-amber-100/70 mb-10 leading-relaxed text-sm max-w-md mx-auto">
+                江戸幕府のターニングポイント！徳川吉宗の農本主義的な享保の改革と、田沼意次の商業を活かした積極経済。農村の構造変化や一揆の変遷まで、プリントの重要事項を徹底網羅！
+            </p>
+            <button onclick="quiz.start()" class="gold-bg text-slate-900 font-bold py-4 px-16 rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all shippori tracking-widest text-lg">
+                いざ、評定開始
+            </button>
+        </div>
+
+        <!-- クイズ画面 -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-amber-400">第 <span id="q-num">1</span> 問 / 全10問</span>
+                    <div class="text-xl font-bold gold-accent shippori mt-1" id="category">幕政改革</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs text-amber-400 mb-1">進捗率</div>
+                    <div class="w-28 bg-amber-950 h-2 rounded-full overflow-hidden border border-amber-800">
+                        <div id="progress" class="bg-amber-400 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-amber-950/40 p-6 md:p-8 rounded-2xl mb-8 border-l-4 border-amber-500 shadow-inner">
+                <h2 id="question-text" class="text-lg md:text-xl font-bold shippori leading-relaxed"></h2>
+            </div>
+            
+            <div id="options" class="grid grid-cols-1 gap-4 mb-8"></div>
+
+            <div id="feedback" class="hidden p-4 rounded-xl text-center font-bold text-base transition-all animate-fade-in"></div>
+        </div>
+
+        <!-- 結果画面 -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <div id="result-icon" class="text-8xl mb-8 animate-bounce"></div>
+            <h2 class="text-3xl font-bold mb-2 shippori">評定結果</h2>
+            <div class="text-6xl font-bold mb-8 gold-accent" id="final-score">0 / 10</div>
+            <div id="rank-box" class="bg-amber-950/40 p-6 rounded-2xl mb-10 border border-amber-800/60 max-w-md mx-auto">
+                <p id="rank-title" class="text-xl font-bold gold-accent mb-2 shippori"></p>
+                <p id="rank-comment" class="text-amber-200/80 text-sm leading-relaxed"></p>
+            </div>
+            <button onclick="location.reload()" class="bg-amber-800 hover:bg-amber-700 text-white font-bold py-3 px-12 rounded-full transition-all shadow-md">
+                もう一度挑戦する
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { c: "享保の改革", q: "徳川吉宗が幕府米の緊急確保のために大名に課した、石高1万石に対して100石を上納させる代わり、江戸滞在期間（参勤交代）を短縮した制度は何ですか？", o: ["足高の制", "定免法", "上げ米", "棄捐令"], a: 2 },
+            { c: "享保の改革", q: "吉宗が優秀な下級旗本を奉行などに登用するため、在職期間中に限って基準に不足している役高（石高）を補給した制度は何ですか？", o: ["足高の制", "倹約令", "検見法", "新田開発"], a: 0 },
+            { c: "享保の改革", q: "吉宗期に大岡忠相らによって編纂された、刑事・民事裁判の迅速化と刑罰の統一基準を定めた法典は何ですか？", o: ["武家諸法度", "公事方御定書", "御成敗式目", "貞永式目"], a: 1 },
+            { c: "享保の改革", q: "年貢の収入をさらに安定させるために導入された、作柄にかかわらず過去数年間の収穫量の平均値を基に一定の年貢率を固定する徴収法は何ですか？", o: ["検見法", "半地制", "定免法", "分国法"], a: 2 },
+            { c: "享保の改革", q: "「米価安・諸色高」（米価が下落し他商品が高騰する現象）に対応するため、吉宗が流通統制のために取った政策は何ですか？", o: ["株仲間の公認", "株仲間の解散", "楽市・楽座の復活", "専売制の全廃"], a: 0 },
+            { c: "田沼の政治", q: "田沼意次が商業資本に課税して財政難を打開しようとした際、株仲間に課した運上金ともう一つの代表的な冥加税は何ですか？", o: ["段銭", "冥加金", "抽分銭", "棟別銭"], a: 1 },
+            { c: "田沼の政治", q: "田沼期に長崎貿易での金銀流出を抑えるため、清向けに輸出を推奨した「いりこ」「干しあわび」「フカヒレ」等の乾燥海産物を何と呼びますか？", o: ["唐物", "脇荷", "俵物", "南蛮物"], a: 2 },
+            { c: "田沼の政治", q: "田沼意次が新田（耕地）の拡大と水害防止・海運路の整備を目指して着手したものの、水害や自身の失脚で未完に終わった大規模な湖沼干拓地はどこですか？", o: ["手賀沼・印旛沼", "八郎潟", "児島湾", "巨椋池"], a: 0 },
+            { c: "農村の構造変化", q: "地主が奉公人等を使って経営した「地主手作」が行き詰まる中、土地を小作人に貸し付けて多額の小作料（米）を徴収し財をなした新しい農村の地主を何と呼びますか？", o: ["寄生地主", "豪農（本百姓）", "水呑百姓", "庄屋"], a: 0 },
+            { c: "百姓一揆の変遷", q: "17世紀（江戸時代前期）に多く見られた、村役人などが代表者として領主への直接「直訴（越訴）」を行い、処罰される形の一揆を何と呼びますか？", o: ["惣百姓一揆", "代表越訴型一揆", "国訴", "世直し一揆"], a: 1 }
+        ];
+
+        const audio = {
+            ctx: null,
+            init() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); },
+            play(freqs, type, dur, vol = 0.1) {
+                if(!this.ctx) this.init();
+                freqs.forEach((f, i) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.type = type;
+                    o.frequency.setValueAtTime(f, this.ctx.currentTime + i * 0.08);
+                    g.gain.setValueAtTime(vol, this.ctx.currentTime + i * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + i * 0.08 + dur);
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.start(this.ctx.currentTime + i * 0.08);
+                    o.stop(this.ctx.currentTime + i * 0.08 + dur);
+                });
+            },
+            correct() { this.play([523.25, 659.25, 880.00], 'sine', 0.35, 0.15); }, // C5 - E5 - A5 ピコーン！
+            wrong() { this.play([293.66, 220.00], 'triangle', 0.45, 0.2); } // D4 - A3 ドゥーン…
+        };
+
+        const quiz = {
+            index: 0,
+            score: 0,
+            locked: false,
+
+            start() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-screen').classList.remove('hidden');
+                this.render();
+            },
+
+            render() {
+                this.locked = false;
+                const data = quizData[this.index];
+                document.getElementById('q-num').innerText = this.index + 1;
+                document.getElementById('category').innerText = data.c;
+                document.getElementById('question-text').innerText = data.q;
+                document.getElementById('progress').style.width = `${(this.index / quizData.length) * 100}%`;
+                document.getElementById('feedback').classList.add('hidden');
+                
+                const opts = document.getElementById('options');
+                opts.innerHTML = '';
+                data.o.forEach((text, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-btn w-full text-left p-4 md:p-5 rounded-2xl text-sm md:text-base flex items-center shadow-md font-medium text-amber-50 hover:text-white";
+                    btn.innerHTML = `<span class="w-7 h-7 bg-amber-950 rounded-full flex items-center justify-center mr-4 text-xs gold-accent font-bold border border-amber-800">${String.fromCharCode(65 + i)}</span> ${text}`;
+                    btn.onclick = () => this.check(i, btn);
+                    opts.appendChild(btn);
+                });
+            },
+
+            check(choice, btn) {
+                if (this.locked) return;
+                this.locked = true;
+
+                const correct = quizData[this.index].a;
+                const fb = document.getElementById('feedback');
+                fb.classList.remove('hidden');
+
+                if (choice === correct) {
+                    this.score++;
+                    audio.correct();
+                    btn.classList.add('correct');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-800";
+                    fb.innerHTML = '<i class="fa-solid fa-circle-check mr-2"></i> 正解！見事な洞察です。';
+                } else {
+                    audio.wrong();
+                    btn.classList.add('wrong');
+                    fb.className = "p-4 rounded-xl text-center font-bold text-rose-400 bg-rose-950/40 border border-rose-800";
+                    fb.innerHTML = `<i class="fa-solid fa-circle-xmark mr-2"></i> 不正解。正解は「${quizData[this.index].o[correct]}」です。`;
+                }
+
+                setTimeout(() => {
+                    this.index++;
+                    if (this.index < quizData.length) {
+                        this.render();
+                    } else {
+                        this.finish();
+                    }
+                }, 2200);
+            },
+
+            finish() {
+                document.getElementById('quiz-screen').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                document.getElementById('final-score').innerText = `${this.score} / ${quizData.length}`;
+                
+                const rankT = document.getElementById('rank-title');
+                const rankC = document.getElementById('rank-comment');
+                const icon = document.getElementById('result-icon');
+
+                if (this.score === 10) {
+                    icon.innerText = "🌾";
+                    rankT.innerText = "幕政の主導者（徳川吉宗級）";
+                    rankC.innerText = "完璧です！上げ米や足高の制の意図、田沼の先進的な重商主義政策の意義を完全に掌握しています。当時の江戸を大改革できる優れた頭脳の持ち主です。";
+                } else if (this.score >= 8) {
+                    icon.innerText = "💰";
+                    rankT.innerText = "辣腕の老中（田沼意次級）";
+                    rankC.innerText = "素晴らしい！商業資本の活用法や印旛沼開削の狙いなど、江戸中期の複雑な社会変容をよく捉えています。間違えた箇所をプリントでサッと見直すだけで100点確実です！";
+                } else if (this.score >= 5) {
+                    icon.innerText = "⚖️";
+                    rankT.innerText = "町奉行（大岡忠相級）";
+                    rankC.innerText = "合格点ですが、享保の改革の農本主義（検見法から定免法への切り替え）と、田沼意次の重商主義（株仲間の推奨と冥加金）の違いをもう一度確認しておきましょう。";
+                } else {
+                    icon.innerText = "🏮";
+                    rankT.innerText = "村方騒動の小前百姓級";
+                    rankC.innerText = "ここからが伸びしろです！まずはプリントの太字から。寄生地主の成立や、代表越訴型と惣百姓一揆の違いなど、百姓一揆の変遷から段階を踏んで整理してみましょう。";
+                }
+            }
+        };
+    </script>
+</body>
+</html>
